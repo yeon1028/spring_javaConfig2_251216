@@ -1,0 +1,92 @@
+--2025-12-05
+database : springdb
+username : springuser
+password : mysql
+
+-- DB 생성
+create database springdb;
+
+-- user
+use mysql
+create user 'springuser'@'localhost' identified by 'mysql';
+
+grant all privileges on springdb.* to 'springuser'@'localhost';
+flush privileges;
+
+use springdb;
+
+create table board(
+bno bigint not null auto_increment,
+title varchar(200) not null,
+writer varchar(200) not null,
+content text,
+is_del varchar(5) default 'N',
+reg_date datetime default now(),
+read_count int default 0,
+primary key(bno));
+
+
+--2025-12-08
+create table comment(
+cno bigint auto_increment,
+bno bigint not null,
+writer varchar(200) not null,
+content text,
+reg_date datetime default now(),
+primary key(cno));
+
+-- 2025-12-09
+-- board 댓글 개수를 집계하는 칼럼을 추가
+alter table board add cmt_qty int default 0;
+
+-- 현재 들어간 댓글 갯수 집계
+update board b set cmt_qty = (
+	select count(cno) from comment c
+	where b.bno = c.bno
+);
+
+-- 2025-12-10
+-- 한 게시글 당 1개의 파일만 허용 (image만) / 내부에 저장
+-- 한 게시글 당 여러개의 파일 업로드 가능 (여러 형식 가능) / 외부에 저장
+-- 게시글 1: 파일 m ⇒ 테이블 분리
+    
+-- file 테이블 생성
+-- UUID => 고유의 텍스트를 생성 (구분할 때 사용)
+-- 저장 위치, 파일 이름, 파일 타입, bno, 파일 크기, 등록일
+create table file(
+uuid varchar(256) not null,
+save_dir varchar(256) not null,
+file_name varchar(256) not null,
+file_type tinyint(1) default 0,
+bno bigint not null,
+file_size bigint,
+reg_date datetime default now(),
+primary key(uuid));
+
+-- 2025-12-11
+-- board 테이블에 파일의 갯수를 집계하는 칼럼 추가
+alter table board add file_qty int default 0;
+
+-- 현재 들어가 있는 파일의 갯수 집계
+update board b set file_qty = (
+	select count(uuid) from file f
+	where b.bno = f.bno
+);
+
+-- user table 생성
+create table user (
+email varchar(256),
+pw varchar(256) not null,
+nick_name varchar(200),
+reg_date datetime default now(),
+last_login datetime default now(),
+primary key(email));
+
+-- 권한 테이블 생성
+-- ADMIN + USER + MANAGER
+-- ROLE_ADMIN / ROLE_USER / ROLE_MANAGER
+create table auth(
+id bigint auto_increment,
+email varchar(256) not null,
+auth varchar(256) not null,
+primary key(id));
